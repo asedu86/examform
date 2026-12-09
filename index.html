@@ -1,0 +1,1591 @@
+<!DOCTYPE html>
+<html lang="id">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no" />
+  <title>ExamForm</title>
+  <script src="https://cdn.tailwindcss.com"></script>
+  <script src="https://cdn.sheetjs.com/xlsx-0.20.2/package/dist/xlsx.full.min.js"></script>
+  <link href="https://fonts.googleapis.com/css2?family=Plus+Jakarta+Sans:wght@400;500;600;700;800&display=swap" rel="stylesheet">
+  <style>
+    * {
+      font-family: 'Plus Jakarta Sans', sans-serif;
+      -webkit-user-select: none;
+      user-select: none;
+    }
+    input, textarea, select {
+      -webkit-user-select: text;
+      user-select: text;
+    }
+    body {
+      background: linear-gradient(135deg, #e0f2fe 0%, #fef9c3 50%, #fce7f3 100%);
+      min-height: 100vh;
+      margin: 0;
+      overflow-x: hidden;
+    }
+    .frame-9-16 {
+      width: 100%;
+      max-width: 430px;
+      height: 100vh;
+      max-height: 932px;
+      aspect-ratio: 9 / 16;
+      background: #ffffff;
+      box-shadow: 0 25px 50px -12px rgba(14, 165, 233, 0.25);
+      position: relative;
+      overflow: hidden;
+      display: flex;
+      flex-direction: column;
+    }
+    @media (min-width: 640px) {
+      .frame-9-16 {
+        height: 92vh;
+        border-radius: 28px;
+        border: 4px solid #ffffff;
+      }
+    }
+    .frame-16-9 {
+      width: 100%;
+      max-width: 1440px;
+      min-height: 90vh;
+      aspect-ratio: 16 / 9;
+      background: #ffffff;
+      border-radius: 24px;
+      box-shadow: 0 20px 45px rgba(15, 23, 42, 0.12);
+      overflow: hidden;
+      display: flex;
+    }
+    @media (max-width: 900px) {
+      .frame-16-9 {
+        aspect-ratio: auto;
+        min-height: 100vh;
+        border-radius: 0;
+        flex-direction: column;
+      }
+    }
+    .hidden { display: none !important; }
+    @media print { html, body { display: none !important; } }
+  </style>
+</head>
+<body class="flex items-center justify-center p-0 sm:p-4">
+
+  <div id="globalLoader" class="fixed inset-0 bg-white/80 backdrop-blur-sm z-50 hidden flex-col items-center justify-center">
+    <div class="w-12 h-12 border-4 border-sky-500 border-t-transparent rounded-full animate-spin"></div>
+    <p id="loaderText" class="mt-3 text-sm font-semibold text-slate-700">Memproses data...</p>
+  </div>
+
+  <!-- 1. HALAMAN AWAL (9:16): INPUT NISN -->
+  <div id="viewLanding" class="frame-9-16 bg-gradient-to-b from-sky-50 via-white to-amber-50 p-6 justify-between">
+    <div class="flex justify-end">
+      <button onclick="openAdminLoginModal()" title="Mode Admin"
+        class="w-11 h-11 rounded-2xl bg-white shadow-md border border-sky-100 flex items-center justify-center text-sky-600 hover:bg-sky-500 hover:text-white transition">
+        <svg xmlns="http://www.w3.org/2000/svg" class="w-5 h-5" fill="none" viewBox="0 0 24 24" stroke="currentColor" stroke-width="2.2">
+          <path stroke-linecap="round" stroke-linejoin="round" d="M15.232 5.232l3.536 3.536m-2.036-5.036a2.5 2.5 0 113.536 3.536L6.5 21.036H3v-3.572L16.732 3.732z" />
+        </svg>
+      </button>
+    </div>
+
+    <div class="flex flex-col items-center text-center my-auto px-2">
+      <div class="w-24 h-24 rounded-3xl bg-gradient-to-tr from-sky-500 to-cyan-400 shadow-xl shadow-sky-200 flex items-center justify-center mb-5">
+        <svg xmlns="http://www.w3.org/2000/svg" class="w-12 h-12 text-white" fill="none" viewBox="0 0 24 24" stroke="currentColor" stroke-width="2">
+          <path stroke-linecap="round" stroke-linejoin="round" d="M9 12h6m-6 4h6m2 5H7a2 2 0 01-2-2V5a2 2 0 012-2h5.586a1 1 0 01.707.293l5.414 5.414a1 1 0 01.293.707V19a2 2 0 01-2 2z" />
+        </svg>
+      </div>
+      <h1 class="text-3xl font-extrabold tracking-tight text-slate-800">Exam<span class="text-sky-500">Form</span></h1>
+      <p class="text-xs text-slate-500 mt-1 mb-8">Portal Ujian Digital Terproteksi</p>
+
+      <div class="w-full bg-white p-5 rounded-3xl shadow-lg border border-sky-100">
+        <label class="block text-left text-xs font-bold uppercase tracking-wider text-slate-500 mb-2">Nomor Induk Siswa Nasional (NISN)</label>
+        <input id="inputNisn" type="text" inputmode="numeric" maxlength="20" placeholder="Masukkan NISN..."
+          class="w-full text-center text-xl font-extrabold tracking-widest py-3.5 px-4 rounded-2xl bg-sky-50/70 border-2 border-sky-200 focus:border-sky-500 focus:bg-white focus:outline-none text-slate-800 transition" />
+        <p id="nisnErrorBox" class="text-xs text-rose-500 font-semibold mt-2 hidden"></p>
+        <button onclick="submitNisn()"
+          class="w-full mt-4 py-3.5 rounded-2xl bg-gradient-to-r from-sky-500 to-blue-600 text-white font-bold text-sm shadow-lg shadow-sky-200 hover:opacity-95 active:scale-[0.99] transition">
+          Lanjutkan
+        </button>
+      </div>
+    </div>
+
+    <div class="text-center text-[11px] text-slate-400 font-medium">
+      Pastikan koneksi internet stabil sebelum memulai
+    </div>
+  </div>
+
+  <!-- 2. UI PESERTA: STEP 2 INPUT TOKEN (9:16) -->
+  <div id="viewStudentToken" class="frame-9-16 hidden bg-gradient-to-b from-amber-50 via-white to-sky-50 p-6 justify-between">
+    <div class="flex items-center justify-between">
+      <span class="px-3 py-1 rounded-full bg-emerald-100 text-emerald-700 text-xs font-bold">NISN Terverifikasi</span>
+      <button onclick="backToLanding()" class="text-xs text-slate-400 hover:text-slate-600 font-semibold">Batal</button>
+    </div>
+
+    <div class="my-auto text-center px-2">
+      <div class="w-20 h-20 mx-auto rounded-3xl bg-amber-400 text-white flex items-center justify-center shadow-lg shadow-amber-200 mb-5">
+        <svg xmlns="http://www.w3.org/2000/svg" class="w-10 h-10" fill="none" viewBox="0 0 24 24" stroke="currentColor" stroke-width="2">
+          <path stroke-linecap="round" stroke-linejoin="round" d="M15 7a2 2 0 012 2m4 0a6 6 0 01-7.743 5.743L11 17H9v2H7v2H4a1 1 0 01-1-1v-2.586a1 1 0 01.293-.707l5.964-5.964A6 6 0 1121 9z" />
+        </svg>
+      </div>
+      <h2 class="text-2xl font-extrabold text-slate-800">Token Ujian</h2>
+      <p id="verifiedNisnLabel" class="text-xs font-bold text-sky-600 mt-1"></p>
+      <p class="text-xs text-slate-500 mt-1 mb-6">Masukkan token yang diberikan oleh pengawas</p>
+
+      <div class="bg-white p-5 rounded-3xl shadow-lg border border-amber-100">
+        <label class="block text-left text-xs font-bold uppercase tracking-wider text-slate-500 mb-2">Token Masuk Ujian</label>
+        <input id="inputTokenMasuk" type="text" maxlength="10" placeholder="CONTOH: A7B9X2"
+          class="w-full text-center text-xl font-extrabold tracking-widest uppercase py-3.5 px-4 rounded-2xl bg-amber-50/60 border-2 border-amber-200 focus:border-amber-500 focus:bg-white focus:outline-none text-slate-800" />
+        <div id="tokenMasukError" class="mt-3 p-3 rounded-xl bg-rose-50 border border-rose-200 text-rose-600 text-xs font-semibold hidden"></div>
+        <button onclick="submitTokenMasuk()"
+          class="w-full mt-4 py-3.5 rounded-2xl bg-gradient-to-r from-amber-500 to-orange-500 text-white font-bold text-sm shadow-lg shadow-amber-200 hover:opacity-95 transition">
+          Mulai Mengerjakan Soal
+        </button>
+      </div>
+    </div>
+
+    <div class="text-center text-[11px] text-slate-400">
+      Mode layar penuh & anti-kecurangan akan aktif otomatis
+    </div>
+  </div>
+
+  <!-- 3. UI PESERTA: STEP 2 HALAMAN UJIAN (9:16) -->
+  <div id="viewStudentExam" class="frame-9-16 hidden bg-white">
+    <div class="bg-gradient-to-r from-sky-600 to-blue-700 text-white px-4 py-3 flex items-center justify-between shrink-0 shadow">
+      <div class="overflow-hidden min-w-0 pr-2">
+        <h3 id="examTitleDisplay" class="text-sm font-bold truncate">Judul Ujian</h3>
+        <p id="studentIdentityDisplay" class="text-[11px] text-sky-100 truncate">Nama Siswa • Kelas</p>
+      </div>
+      <div class="flex flex-col items-end gap-1.5 shrink-0">
+        <span id="violationBadge" class="px-2.5 py-1 rounded-full bg-rose-500/90 text-white text-[10px] font-bold">
+          Pelanggaran: 0
+        </span>
+        <button id="btnExit" onclick="openExitTokenModal()" title="Keluar / Selesai Ujian"
+          class="flex items-center gap-1 px-2.5 py-1 rounded-full bg-white/15 hover:bg-white text-white hover:text-sky-700 border border-white/40 text-[10px] font-bold transition">
+          <svg xmlns="http://www.w3.org/2000/svg" class="w-3 h-3" fill="none" viewBox="0 0 24 24" stroke="currentColor" stroke-width="2.5">
+            <path stroke-linecap="round" stroke-linejoin="round" d="M17 16l4-4m0 0l-4-4m4 4H7m6 4v1a3 3 0 01-3 3H6a3 3 0 01-3-3V7a3 3 0 013-3h4a3 3 0 013 3v1" />
+          </svg>
+          Keluar
+        </button>
+      </div>
+    </div>
+
+    <div id="examTimerBar" class="hidden items-center justify-between px-4 py-2 bg-slate-900 text-white shrink-0">
+      <span class="text-[11px] font-bold uppercase tracking-wider">Sisa Waktu Pengerjaan</span>
+      <span id="examTimerDisplay" class="text-xl font-extrabold tabular-nums">00:00:00</span>
+    </div>
+    <div id="examTimeWarning" class="hidden bg-rose-600 text-white px-3 py-1.5 text-[11px] font-bold text-center shrink-0"></div>
+
+    <div id="examInfoBanner" class="bg-amber-50 border-b border-amber-200 px-3 py-1.5 text-[11px] text-amber-800 font-medium truncate shrink-0">
+      Informasi ujian...
+    </div>
+
+    <div class="flex-1 relative bg-slate-100 w-full h-full overflow-hidden">
+      <iframe id="gformFrame" src="about:blank" class="w-full h-full border-0" allow="fullscreen"></iframe>
+      <div id="examWatermark" class="absolute inset-0 pointer-events-none z-10"></div>
+    </div>
+
+    <div id="modalViolation" class="absolute inset-0 bg-rose-950/90 backdrop-blur-md z-40 hidden flex-col items-center justify-center p-6 text-center text-white">
+      <div class="w-16 h-16 rounded-full bg-rose-500 flex items-center justify-center mb-4 animate-bounce">
+        <svg xmlns="http://www.w3.org/2000/svg" class="w-9 h-9 text-white" fill="none" viewBox="0 0 24 24" stroke="currentColor" stroke-width="2.5">
+          <path stroke-linecap="round" stroke-linejoin="round" d="M12 9v2m0 4h.01m-6.938 4h13.856c1.54 0 2.502-1.667 1.732-3L13.732 4c-.77-1.333-2.694-1.333-3.464 0L3.34 16c-.77 1.333.192 3 1.732 3z" />
+        </svg>
+      </div>
+      <h3 class="text-xl font-extrabold">Pelanggaran Terdeteksi!</h3>
+      <p id="violationReasonText" class="text-xs text-rose-200 mt-1 mb-4">Anda terdeteksi keluar jendela ujian atau mencoba mengambil tangkapan layar.</p>
+      <div class="bg-white text-slate-800 w-full p-5 rounded-3xl shadow-xl">
+        <p id="violationCountLabel" class="text-xs font-bold text-rose-600 mb-3"></p>
+        <p id="violationWaitText" class="text-xs text-slate-500">Mencatat pelanggaran...</p>
+
+        <div id="violationWarnBox" class="hidden">
+          <p id="violationWarnText" class="text-xs text-slate-600 mb-3"></p>
+          <button onclick="dismissViolationWarning()"
+            class="w-full py-3 rounded-xl bg-amber-500 text-white font-bold text-sm hover:bg-amber-600 transition">
+            Saya Mengerti, Kembali ke Ujian
+          </button>
+        </div>
+
+        <div id="violationTokenBox" class="hidden">
+        <label class="block text-left text-[11px] font-bold uppercase text-slate-500 mb-1">Masukkan Token Pengganti</label>
+        <input id="inputTokenPengganti" type="text" placeholder="TOKEN PENGGANTI"
+          class="w-full text-center text-lg font-extrabold uppercase py-3 px-3 rounded-xl bg-slate-100 border-2 border-rose-300 focus:border-rose-500 focus:outline-none" />
+        <p id="tokenPenggantiError" class="text-xs text-rose-600 font-semibold mt-2 hidden"></p>
+        <button onclick="submitTokenPengganti()"
+          class="w-full mt-4 py-3 rounded-xl bg-rose-600 text-white font-bold text-sm hover:bg-rose-700 transition">
+          Buka Kunci Ujian
+        </button>
+        </div>
+      </div>
+    </div>
+
+    <div id="modalTimeUp" class="absolute inset-0 bg-slate-900 z-50 hidden flex-col items-center justify-center p-6 text-center text-white">
+      <h3 class="text-2xl font-extrabold">Waktu Habis!</h3>
+      <p class="text-xs text-slate-300 mt-2">Menutup halaman ujian...</p>
+    </div>
+
+    <div id="modalExitToken" class="absolute inset-0 bg-slate-900/75 backdrop-blur-sm z-40 hidden items-center justify-center p-6">
+      <div class="bg-white w-full p-6 rounded-3xl shadow-2xl text-center">
+        <div class="w-12 h-12 mx-auto rounded-full bg-sky-100 text-sky-600 flex items-center justify-center mb-3">
+          <svg xmlns="http://www.w3.org/2000/svg" class="w-6 h-6" fill="none" viewBox="0 0 24 24" stroke="currentColor" stroke-width="2.2">
+            <path stroke-linecap="round" stroke-linejoin="round" d="M17 16l4-4m0 0l-4-4m4 4H7m6 4v1a3 3 0 01-3 3H6a3 3 0 01-3-3V7a3 3 0 013-3h4a3 3 0 013 3v1" />
+          </svg>
+        </div>
+        <h3 class="text-lg font-extrabold text-slate-800">Keluar Halaman Ujian</h3>
+        <p class="text-xs text-slate-500 mt-1 mb-4">Pastikan Anda sudah menekan tombol <b>Kirim (Submit)</b> pada Google Form sebelum memasukkan Token Keluar.</p>
+        <input id="inputTokenKeluar" type="text" placeholder="TOKEN KELUAR"
+          class="w-full text-center text-lg font-extrabold uppercase py-3 px-3 rounded-xl bg-sky-50 border-2 border-sky-200 focus:border-sky-500 focus:outline-none" />
+        <p id="tokenKeluarError" class="text-xs text-rose-600 font-semibold mt-2 hidden"></p>
+        <div class="flex gap-2 mt-4">
+          <button onclick="closeExitTokenModal()" class="flex-1 py-3 rounded-xl bg-slate-100 text-slate-600 font-bold text-xs">Batal</button>
+          <button onclick="submitTokenKeluar()" class="flex-1 py-3 rounded-xl bg-sky-600 text-white font-bold text-xs">Selesai Ujian</button>
+        </div>
+      </div>
+    </div>
+  </div>
+
+  <!-- 4. HALAMAN SELESAI UJIAN (9:16) -->
+  <div id="viewStudentDone" class="frame-9-16 hidden bg-gradient-to-b from-emerald-50 to-white p-6 items-center justify-center text-center">
+    <div id="doneIcon" class="w-24 h-24 rounded-full bg-emerald-500 text-white flex items-center justify-center shadow-xl shadow-emerald-200 mb-5">
+      <svg xmlns="http://www.w3.org/2000/svg" class="w-12 h-12" fill="none" viewBox="0 0 24 24" stroke="currentColor" stroke-width="2.5">
+        <path id="doneIconPath" stroke-linecap="round" stroke-linejoin="round" d="M5 13l4 4L19 7" />
+      </svg>
+    </div>
+    <h2 id="doneTitle" class="text-2xl font-extrabold text-slate-800">Ujian Selesai!</h2>
+    <p id="doneText" class="text-xs text-slate-500 mt-2 max-w-xs">Status Anda telah diperbarui menjadi <b>Selesai</b> di sistem pengawas. Terima kasih telah mengikuti ujian dengan tertib.</p>
+    <button onclick="resetToHome()" class="mt-8 px-6 py-3 rounded-2xl bg-slate-800 text-white text-xs font-bold">Kembali ke Halaman Awal</button>
+  </div>
+
+  <!-- 5. MODAL LOGIN ADMIN -->
+  <div id="modalAdminLogin" class="fixed inset-0 bg-slate-900/60 backdrop-blur-sm z-50 hidden items-center justify-center p-4">
+    <div class="bg-white w-full max-w-sm rounded-3xl p-6 shadow-2xl">
+      <div class="flex justify-between items-center mb-4">
+        <h3 class="text-lg font-extrabold text-slate-800">Login Mode Admin</h3>
+        <button onclick="closeAdminLoginModal()" class="text-slate-400 hover:text-slate-600 text-xl font-bold">&times;</button>
+      </div>
+      <div class="space-y-3">
+        <div>
+          <label class="block text-xs font-bold text-slate-500 mb-1">Username Admin</label>
+          <input id="adminUserInput" type="text" class="w-full px-4 py-2.5 rounded-xl border border-slate-200 focus:border-sky-500 focus:outline-none text-sm" placeholder="admin" />
+        </div>
+        <div>
+          <label class="block text-xs font-bold text-slate-500 mb-1">Password Admin</label>
+          <input id="adminPassInput" type="password" class="w-full px-4 py-2.5 rounded-xl border border-slate-200 focus:border-sky-500 focus:outline-none text-sm" placeholder="••••••" />
+        </div>
+        <p id="adminLoginError" class="text-xs text-rose-500 font-semibold hidden"></p>
+        <button onclick="submitAdminLogin()" class="w-full py-3 rounded-xl bg-sky-600 text-white font-bold text-sm hover:bg-sky-700 transition">
+          Masuk Dashboard Admin
+        </button>
+      </div>
+    </div>
+  </div>
+
+  <!-- 6. MODE ADMIN RESPONSIVE 16:9 -->
+  <div id="viewAdmin" class="frame-16-9 hidden">
+    <aside class="w-full md:w-64 bg-slate-900 text-white flex flex-col justify-between p-5 shrink-0">
+      <div>
+        <div class="flex items-center gap-3 pb-6 border-b border-slate-800">
+          <div class="w-10 h-10 rounded-xl bg-sky-500 flex items-center justify-center font-extrabold text-lg">E</div>
+          <div>
+            <h2 class="font-extrabold text-base leading-tight">ExamForm</h2>
+            <span class="text-[11px] text-sky-400 font-semibold">Admin Control Panel</span>
+          </div>
+        </div>
+
+        <nav class="mt-6 space-y-2">
+          <button id="navData" onclick="switchAdminTab('data')"
+            class="w-full flex items-center gap-3 px-4 py-3 rounded-xl text-sm font-bold bg-sky-600 text-white transition">
+            <span>1. Data Ujian</span>
+          </button>
+          <button id="navPeserta" onclick="switchAdminTab('peserta')"
+            class="w-full flex items-center gap-3 px-4 py-3 rounded-xl text-sm font-bold text-slate-300 hover:bg-slate-800 transition">
+            <span>2. Peserta Ujian</span>
+          </button>
+          <button id="navPantau" onclick="switchAdminTab('pantau')"
+            class="w-full flex items-center gap-3 px-4 py-3 rounded-xl text-sm font-bold text-slate-300 hover:bg-slate-800 transition">
+            <span>3. Pantau Ujian</span>
+          </button>
+        </nav>
+      </div>
+
+      <button onclick="exitAdminMode()"
+        class="mt-6 w-full py-2.5 px-4 rounded-xl bg-slate-800 hover:bg-rose-600 text-xs font-bold text-slate-300 hover:text-white transition">
+        Keluar Mode Admin
+      </button>
+    </aside>
+
+    <main class="flex-1 bg-slate-50 p-6 overflow-y-auto">
+      <section id="tabAdminData" class="max-w-4xl mx-auto">
+        <div class="mb-6">
+          <h2 class="text-2xl font-extrabold text-slate-800">Pengaturan Data Ujian</h2>
+          <p class="text-xs text-slate-500">Data akan langsung disimpan ke tab <b>data</b> pada Google Spreadsheet.</p>
+        </div>
+
+        <div class="bg-white p-6 rounded-2xl shadow-sm border border-slate-200 grid grid-cols-1 md:grid-cols-2 gap-4">
+          <div class="md:col-span-2">
+            <label class="block text-xs font-bold text-slate-600 mb-1">Judul Ujian</label>
+            <input id="fieldJudul" type="text" class="w-full px-4 py-2.5 rounded-xl border border-slate-200 text-sm focus:border-sky-500 focus:outline-none" />
+          </div>
+          <div class="md:col-span-2">
+            <label class="block text-xs font-bold text-slate-600 mb-1">Informasi Ujian</label>
+            <textarea id="fieldInformasi" rows="2" class="w-full px-4 py-2.5 rounded-xl border border-slate-200 text-sm focus:border-sky-500 focus:outline-none"></textarea>
+          </div>
+          <div>
+            <label class="block text-xs font-bold text-slate-600 mb-1">Waktu Mulai</label>
+            <input id="fieldWaktuMulai" type="datetime-local" class="w-full px-4 py-2.5 rounded-xl border border-slate-200 text-sm focus:border-sky-500 focus:outline-none" />
+          </div>
+          <div>
+            <label class="block text-xs font-bold text-slate-600 mb-1">Waktu Selesai</label>
+            <input id="fieldWaktuSelesai" type="datetime-local" class="w-full px-4 py-2.5 rounded-xl border border-slate-200 text-sm focus:border-sky-500 focus:outline-none" />
+          </div>
+          <p class="md:col-span-2 text-[11px] text-slate-500 -mt-2">
+            Siswa hanya dapat masuk ujian di antara Waktu Mulai dan Waktu Selesai (zona waktu WIB). Kosongkan salah satunya bila tidak ingin dibatasi.
+          </p>
+          <div class="md:col-span-2">
+            <label class="block text-xs font-bold text-slate-600 mb-1">Waktu Pengerjaan Soal (menit)</label>
+            <input id="fieldDurasi" type="number" min="0" max="360" step="1" placeholder="Contoh: 90" class="w-full px-4 py-2.5 rounded-xl border border-slate-200 text-sm focus:border-sky-500 focus:outline-none" />
+            <p class="text-[11px] text-slate-500 mt-1">Dihitung sejak siswa pertama kali masuk ujian. Maksimal 360 menit. Isi 0 atau kosongkan bila tanpa batas.</p>
+          </div>
+          <div class="md:col-span-2">
+            <label class="block text-xs font-bold text-slate-600 mb-1">Link Google Form (GForm)</label>
+            <input id="fieldLinkGform" type="url" placeholder="https://docs.google.com/forms/d/e/.../viewform" class="w-full px-4 py-2.5 rounded-xl border border-slate-200 text-sm focus:border-sky-500 focus:outline-none" />
+          </div>
+          <div>
+            <label class="block text-xs font-bold text-slate-600 mb-1">Username Admin</label>
+            <input id="fieldAdminUser" type="text" class="w-full px-4 py-2.5 rounded-xl border border-slate-200 text-sm focus:border-sky-500 focus:outline-none" />
+          </div>
+          <div>
+            <label class="block text-xs font-bold text-slate-600 mb-1">Password Admin</label>
+            <input id="fieldAdminPass" type="text" class="w-full px-4 py-2.5 rounded-xl border border-slate-200 text-sm focus:border-sky-500 focus:outline-none" />
+          </div>
+          <div class="md:col-span-2 pt-2 flex justify-end">
+            <button onclick="saveAdminExamData()" class="px-6 py-3 rounded-xl bg-sky-600 hover:bg-sky-700 text-white font-bold text-sm shadow">
+              Simpan Data Ujian
+            </button>
+          </div>
+        </div>
+      </section>
+
+      <section id="tabAdminPeserta" class="hidden max-w-5xl mx-auto">
+        <div class="flex flex-wrap items-center justify-between gap-4 mb-6">
+          <div>
+            <h2 class="text-2xl font-extrabold text-slate-800">Data Peserta Ujian</h2>
+            <p class="text-xs text-slate-500">Unggah file Excel berformat kolom: <b>kelas</b>, <b>nama</b>, <b>nisn</b>.</p>
+          </div>
+          <button onclick="downloadExcelTemplate()"
+            class="px-4 py-2.5 rounded-xl bg-emerald-600 hover:bg-emerald-700 text-white text-xs font-bold flex items-center gap-2 shadow">
+            <svg xmlns="http://www.w3.org/2000/svg" class="w-4 h-4" fill="none" viewBox="0 0 24 24" stroke="currentColor" stroke-width="2">
+              <path stroke-linecap="round" stroke-linejoin="round" d="M4 16v1a3 3 0 003 3h10a3 3 0 003-3v-1m-4-4l-4 4m0 0l-4-4m4 4V4" />
+            </svg>
+            Impor (Download Format Excel)
+          </button>
+        </div>
+
+        <div class="bg-white p-6 rounded-2xl shadow-sm border border-slate-200 mb-6">
+          <label class="block text-xs font-bold text-slate-600 mb-2">Upload File Excel (.xlsx / .xls)</label>
+          <div class="flex flex-col sm:flex-row gap-3">
+            <input id="excelFileInput" type="file" accept=".xlsx,.xls,.csv"
+              class="flex-1 text-sm text-slate-600 file:mr-4 file:py-2.5 file:px-4 file:rounded-xl file:border-0 file:text-xs file:font-bold file:bg-sky-50 file:text-sky-700 hover:file:bg-sky-100 border border-slate-200 rounded-xl p-1" />
+            <button onclick="processExcelUpload()" class="px-6 py-2.5 rounded-xl bg-sky-600 hover:bg-sky-700 text-white text-xs font-bold">
+              Upload ke Spreadsheet
+            </button>
+          </div>
+        </div>
+
+        <div class="bg-white rounded-2xl shadow-sm border border-slate-200 overflow-hidden">
+          <div class="px-5 py-3 border-b border-slate-100 flex justify-between items-center">
+            <span class="text-xs font-bold text-slate-700">Daftar Peserta Ujian</span>
+            <span id="pesertaCountBadge" class="text-xs font-bold text-sky-600">0 Peserta</span>
+          </div>
+          <div class="px-5 py-3 border-b border-slate-100 flex flex-col sm:flex-row gap-2">
+            <select id="pesertaFilterKelas" onchange="renderPesertaTable()"
+              class="sm:w-48 px-3 py-2 rounded-xl border border-slate-200 text-xs font-semibold text-slate-700 focus:border-sky-500 focus:outline-none">
+              <option value="">Semua Kelas</option>
+            </select>
+            <input id="pesertaSearch" type="text" oninput="renderPesertaTable()" placeholder="Cari nama atau NISN..."
+              class="flex-1 px-3 py-2 rounded-xl border border-slate-200 text-xs focus:border-sky-500 focus:outline-none" />
+          </div>
+          <div class="overflow-x-auto max-h-80">
+            <table class="w-full text-left text-xs">
+              <thead class="bg-slate-50 text-slate-500 uppercase font-bold">
+                <tr>
+                  <th class="px-5 py-3">No</th>
+                  <th class="px-5 py-3">Kelas</th>
+                  <th class="px-5 py-3">Nama</th>
+                  <th class="px-5 py-3">NISN</th>
+                  <th class="px-5 py-3 text-center">Aksi</th>
+                </tr>
+              </thead>
+              <tbody id="tablePesertaBody" class="divide-y divide-slate-100"></tbody>
+            </table>
+          </div>
+        </div>
+      </section>
+
+      <section id="tabAdminPantau" class="hidden max-w-6xl mx-auto">
+        <div class="flex items-center justify-between mb-5">
+          <div>
+            <h2 class="text-2xl font-extrabold text-slate-800">Pantau Ujian & Kontrol Token</h2>
+            <p class="text-xs text-slate-500">Token Masuk & Token Keluar berlaku untuk seluruh siswa dan hanya berubah saat tombol reset ditekan.</p>
+          </div>
+          <div class="flex flex-wrap justify-end gap-2">
+            <button onclick="refreshPantauData()" class="px-4 py-2 rounded-xl bg-white border border-slate-200 text-xs font-bold text-slate-700 hover:bg-slate-100">
+              Refresh Data
+            </button>
+            <button onclick="downloadPantauExcel()" class="px-4 py-2 rounded-xl bg-emerald-600 hover:bg-emerald-700 text-white text-xs font-bold">
+              Download Excel
+            </button>
+            <button onclick="handleResetPantau()" class="px-4 py-2 rounded-xl bg-rose-600 hover:bg-rose-700 text-white text-xs font-bold">
+              Reset Data Pantau
+            </button>
+          </div>
+        </div>
+
+        <div class="grid grid-cols-1 md:grid-cols-3 gap-4 mb-6">
+          <div class="bg-white p-5 rounded-2xl border border-sky-200 shadow-sm relative flex flex-col justify-between min-h-[140px]">
+            <div>
+              <span class="text-[11px] font-bold uppercase tracking-wider text-sky-600">Token Masuk</span>
+              <div id="displayTokenMasuk" class="text-3xl font-extrabold tracking-widest text-slate-800 mt-2">------</div>
+            </div>
+            <div class="flex justify-between items-end mt-4">
+              <span class="text-[10px] text-slate-400">Untuk seluruh siswa &bull; berubah hanya saat di-reset</span>
+              <button onclick="handleResetToken('masuk')" title="Reset Token Masuk"
+                class="w-9 h-9 rounded-xl bg-sky-50 hover:bg-sky-600 text-sky-600 hover:text-white flex items-center justify-center transition">
+                <svg xmlns="http://www.w3.org/2000/svg" class="w-4 h-4" fill="none" viewBox="0 0 24 24" stroke="currentColor" stroke-width="2.2">
+                  <path stroke-linecap="round" stroke-linejoin="round" d="M4 4v5h.582m15.356 2A8.001 8.001 0 004.582 9m0 0H9m11 11v-5h-.581m0 0a8.003 8.003 0 01-15.357-2m15.357 2H15" />
+                </svg>
+              </button>
+            </div>
+          </div>
+
+          <div class="bg-white p-5 rounded-2xl border border-amber-200 shadow-sm relative flex flex-col justify-between min-h-[140px]">
+            <div class="flex justify-between items-start">
+              <div>
+                <span class="text-[11px] font-bold uppercase tracking-wider text-amber-600">Token Pengganti</span>
+                <div id="displayTokenPengganti" class="text-3xl font-extrabold tracking-widest text-slate-800 mt-2">------</div>
+              </div>
+              <button onclick="handleResetToken('pengganti')" title="Reset Manual Token Pengganti"
+                class="w-8 h-8 rounded-lg bg-amber-50 hover:bg-amber-500 text-amber-600 hover:text-white flex items-center justify-center transition">
+                <svg xmlns="http://www.w3.org/2000/svg" class="w-4 h-4" fill="none" viewBox="0 0 24 24" stroke="currentColor" stroke-width="2.2">
+                  <path stroke-linecap="round" stroke-linejoin="round" d="M4 4v5h.582m15.356 2A8.001 8.001 0 004.582 9m0 0H9m11 11v-5h-.581m0 0a8.003 8.003 0 01-15.357-2m15.357 2H15" />
+                </svg>
+              </button>
+            </div>
+
+            <div class="flex items-center justify-between gap-2 mt-4 pt-2 border-t border-slate-100">
+              <div>
+                <label class="block text-[9px] font-bold text-slate-400 uppercase">Batas Pelanggaran</label>
+                <select id="selectMaxPelanggaran" onchange="saveTokenSettings()"
+                  class="mt-0.5 text-xs font-bold bg-rose-50 text-rose-700 border border-rose-200 rounded-lg px-2 py-1 focus:outline-none">
+                  <option value="1">1x Pelanggaran</option>
+                  <option value="2">2x Pelanggaran</option>
+                  <option value="3" selected>3x Pelanggaran</option>
+                  <option value="4">4x Pelanggaran</option>
+                  <option value="5">5x Pelanggaran</option>
+                </select>
+              </div>
+
+              <div class="text-right">
+                <label class="block text-[9px] font-bold text-slate-400 uppercase">Ganti Otomatis</label>
+                <select id="selectIntervalMenit" onchange="saveTokenSettings()"
+                  class="mt-0.5 text-xs font-bold bg-amber-50 text-amber-800 border border-amber-200 rounded-lg px-2 py-1 focus:outline-none">
+                  <option value="0">Tidak berganti</option>
+                  <option value="1">1 menit</option>
+                  <option value="2">2 menit</option>
+                  <option value="3">3 menit</option>
+                  <option value="4">4 menit</option>
+                  <option value="5">5 menit</option>
+                </select>
+              </div>
+            </div>
+          </div>
+
+          <div class="bg-white p-5 rounded-2xl border border-emerald-200 shadow-sm relative flex flex-col justify-between min-h-[140px]">
+            <div>
+              <span class="text-[11px] font-bold uppercase tracking-wider text-emerald-600">Token Keluar</span>
+              <div id="displayTokenKeluar" class="text-3xl font-extrabold tracking-widest text-slate-800 mt-2">------</div>
+            </div>
+            <div class="flex justify-between items-end mt-4">
+              <span class="text-[10px] text-slate-400">Untuk seluruh siswa &bull; berubah hanya saat di-reset</span>
+              <button onclick="handleResetToken('keluar')" title="Reset Token Keluar"
+                class="w-9 h-9 rounded-xl bg-emerald-50 hover:bg-emerald-600 text-emerald-600 hover:text-white flex items-center justify-center transition">
+                <svg xmlns="http://www.w3.org/2000/svg" class="w-4 h-4" fill="none" viewBox="0 0 24 24" stroke="currentColor" stroke-width="2.2">
+                  <path stroke-linecap="round" stroke-linejoin="round" d="M4 4v5h.582m15.356 2A8.001 8.001 0 004.582 9m0 0H9m11 11v-5h-.581m0 0a8.003 8.003 0 01-15.357-2m15.357 2H15" />
+                </svg>
+              </button>
+            </div>
+          </div>
+        </div>
+
+        <div class="bg-white rounded-2xl shadow-sm border border-slate-200 overflow-hidden">
+          <div class="px-5 py-3.5 border-b border-slate-100 flex justify-between items-center">
+            <span class="text-xs font-extrabold text-slate-700">Live Monitoring Peserta (Tab Pantau)</span>
+            <span class="text-[11px] text-emerald-600 font-semibold">● Auto-sync aktif</span>
+          </div>
+          <div class="px-5 py-3 border-b border-slate-100 flex flex-col sm:flex-row gap-2">
+            <select id="pantauFilterKelas" onchange="renderPantauTable()"
+              class="sm:w-48 px-3 py-2 rounded-xl border border-slate-200 text-xs font-semibold text-slate-700 focus:border-sky-500 focus:outline-none">
+              <option value="">Semua Kelas</option>
+            </select>
+            <input id="pantauSearch" type="text" oninput="renderPantauTable()" placeholder="Cari nama atau NISN..."
+              class="flex-1 px-3 py-2 rounded-xl border border-slate-200 text-xs focus:border-sky-500 focus:outline-none" />
+          </div>
+          <div class="overflow-x-auto max-h-96">
+            <table class="w-full text-left text-xs">
+              <thead class="bg-slate-50 text-slate-500 uppercase font-bold">
+                <tr>
+                  <th class="px-5 py-3">Kelas</th>
+                  <th class="px-5 py-3">Nama</th>
+                  <th class="px-5 py-3">NISN</th>
+                  <th class="px-5 py-3">Waktu Masuk</th>
+                  <th class="px-5 py-3">Status</th>
+                  <th class="px-5 py-3 text-center">Pelanggaran</th>
+                  <th class="px-5 py-3 text-center">Aksi</th>
+                </tr>
+              </thead>
+              <tbody id="tablePantauBody" class="divide-y divide-slate-100"></tbody>
+            </table>
+          </div>
+        </div>
+      </section>
+    </main>
+  </div>
+
+  <!-- =====================================================================
+       KODE JAVASCRIPT STANDALONE (MENGGUNAKAN FETCH KE WEB APP URL)
+  ====================================================================== -->
+  <script>
+    // Tempelkan URL /exec dari Deployment Web App Google Apps Script Anda di sini:
+    const WEB_APP_URL = 'https://script.google.com/macros/s/AKfycbw09nqITGAWW3OdjZkB4XMRf5wh4SkH-3P3ypurrZeS8uG_Jxsw_yxTG9OaiNj4Sg23/exec';
+
+    let currentStudent = null;
+    let isExamActive = false;
+    let isLockedByViolation = false;
+    let violationCount = 0;
+    let maxPelanggaran = 3;
+    let adminPollTimer = null;
+    let violationCooldown = false;
+    let adminSession = '';
+    let studentTicket = '';
+
+    function getApiUrl() {
+      return WEB_APP_URL;
+    }
+
+    const ADMIN_ACTIONS = ['getExamData', 'saveExamData', 'getPesertaList', 'uploadPesertaBulk',
+      'getPantauData', 'resetToken', 'updateTokenSettings', 'deletePeserta', 'resetPantau', 'deletePantau'];
+
+    function escapeHtml(v) {
+      return String(v === null || v === undefined ? '' : v)
+        .replace(/&/g, '&amp;').replace(/</g, '&lt;').replace(/>/g, '&gt;')
+        .replace(/"/g, '&quot;').replace(/'/g, '&#39;');
+    }
+
+    async function callApi(action, payload = {}) {
+      const apiUrl = getApiUrl();
+      if (!apiUrl || apiUrl.includes('MASUKKAN_ID_DEPLOYMENT_ANDA')) {
+        throw new Error('WEB_APP_URL belum diisi pada index.html.');
+      }
+
+      const auth = ADMIN_ACTIONS.includes(action) ? adminSession : studentTicket;
+
+      let response;
+      try {
+        response = await fetch(apiUrl, {
+          method: 'POST',
+          redirect: 'follow',
+          headers: { 'Content-Type': 'text/plain;charset=utf-8' },
+          body: JSON.stringify({ action, payload, auth })
+        });
+      } catch (e) {
+        throw new Error('Tidak dapat menjangkau server. Periksa internet, dan pastikan Web App di-deploy dengan akses "Siapa saja (Anyone)".');
+      }
+
+      const text = await response.text();
+      let data;
+      try {
+        data = JSON.parse(text);
+      } catch (e) {
+        throw new Error('Server tidak mengembalikan JSON (HTTP ' + response.status + '). Biasanya karena deployment belum "Anyone", URL salah, atau kode terbaru belum di-deploy sebagai versi baru.');
+      }
+
+      if (data && data.code === 'ADMIN_EXPIRED') handleAdminExpired();
+      return data;
+    }
+
+    function handleAdminExpired() {
+      if (!adminSession) return;
+      adminSession = '';
+      alert('Sesi admin berakhir. Silakan login ulang.');
+      exitAdminMode();
+    }
+
+    function showLoader(show, text = 'Memproses data...') {
+      const el = document.getElementById('globalLoader');
+      document.getElementById('loaderText').innerText = text;
+      el.classList.toggle('hidden', !show);
+      el.classList.toggle('flex', show);
+    }
+
+    function switchMainView(viewId) {
+      ['viewLanding', 'viewStudentToken', 'viewStudentExam', 'viewStudentDone', 'viewAdmin'].forEach(id => {
+        document.getElementById(id).classList.add('hidden');
+      });
+      document.getElementById(viewId).classList.remove('hidden');
+    }
+
+    // ================= ALUR PESERTA =================
+
+    function showError(id, msg) {
+      const el = document.getElementById(id);
+      el.innerText = msg;
+      el.classList.remove('hidden');
+    }
+
+    // Langkah 1: NISN (server juga mengecek jadwal ujian)
+    async function submitNisn() {
+      const nisn = document.getElementById('inputNisn').value.trim();
+      document.getElementById('nisnErrorBox').classList.add('hidden');
+
+      if (!nisn) {
+        showError('nisnErrorBox', 'Masukkan NISN Anda terlebih dahulu.');
+        return;
+      }
+
+      showLoader(true, 'Memeriksa data peserta...');
+      try {
+        const res = await callApi('verifyNisn', { nisn });
+        showLoader(false);
+        if (res && res.success) {
+          studentTicket = res.ticket || '';
+          document.getElementById('verifiedNisnLabel').innerText = 'NISN: ' + nisn;
+          document.getElementById('inputTokenMasuk').value = '';
+          document.getElementById('tokenMasukError').classList.add('hidden');
+          switchMainView('viewStudentToken');
+        } else {
+          showError('nisnErrorBox', (res && res.message) ? res.message : 'Anda tidak dapat mengikuti ujian, silahkan hubungi guru mata pelajaran');
+        }
+      } catch (err) {
+        showLoader(false);
+        showError('nisnErrorBox', 'Gagal memeriksa NISN: ' + err.message);
+      }
+    }
+
+    function backToLanding() {
+      studentTicket = '';
+      document.getElementById('inputTokenMasuk').value = '';
+      document.getElementById('tokenMasukError').classList.add('hidden');
+      switchMainView('viewLanding');
+    }
+
+    // Langkah 2: token masuk -> server mengembalikan data ujian
+    async function submitTokenMasuk() {
+      const token = document.getElementById('inputTokenMasuk').value.trim();
+      document.getElementById('tokenMasukError').classList.add('hidden');
+
+      if (!token) {
+        showError('tokenMasukError', 'Silakan masukkan token masuk terlebih dahulu.');
+        return;
+      }
+
+      showLoader(true, 'Memverifikasi Token Masuk...');
+      try {
+        const res = await callApi('verifyTokenMasuk', { token });
+        showLoader(false);
+
+        if (res && (res.code === 'TICKET' || res.code === 'WAKTU' || res.code === 'HABIS')) {
+          backToLanding();
+          showError('nisnErrorBox', res.message);
+          return;
+        }
+        if (!res || !res.success) {
+          showError('tokenMasukError', (res && res.message) ? res.message : 'Token tidak valid.');
+          return;
+        }
+
+        currentStudent = res.student;
+        violationCount = res.pelanggaran || 0;
+        maxPelanggaran = res.max_pelanggaran || 3;
+
+        document.getElementById('examTitleDisplay').innerText = res.exam.judul_ujian || 'Ujian Berlangsung';
+        document.getElementById('studentIdentityDisplay').innerText = `${res.student.nama} (${res.student.kelas}) • ${res.student.nisn}`;
+        document.getElementById('examInfoBanner').innerText = res.exam.informasi || 'Kerjakan dengan jujur.';
+        document.getElementById('gformFrame').src = res.exam.link_gform;
+        updateViolationBadge();
+        setWatermark(`${res.student.nama} \u2022 ${res.student.nisn}`);
+
+        document.getElementById('inputNisn').value = '';
+        document.getElementById('inputTokenMasuk').value = '';
+        switchMainView('viewStudentExam');
+        activateExamLockdown();
+        startExamTimer(res.sisa_detik);
+      } catch (err) {
+        showLoader(false);
+        showError('tokenMasukError', 'Gagal terhubung ke server: ' + err.message);
+      }
+    }
+
+    // ================= PROTEKSI ANTI-CHEAT =================
+
+    let violationIgnoreUntil = 0;
+    let focusWatchTimer = null;
+
+    function requestFs() {
+      const el = document.documentElement;
+      const fn = el.requestFullscreen || el.webkitRequestFullscreen;
+      if (!fn) return;
+      try {
+        const pr = fn.call(el);
+        if (pr && pr.catch) pr.catch(() => {});
+      } catch (_) {}
+    }
+
+    function ignoreViolationsFor(ms) {
+      violationIgnoreUntil = Date.now() + ms;
+    }
+
+    function setWatermark(text) {
+      const safe = String(text).replace(/&/g, '&amp;').replace(/</g, '&lt;').replace(/>/g, '&gt;');
+      const svg = `<svg xmlns="http://www.w3.org/2000/svg" width="260" height="170">` +
+        `<text x="20" y="100" transform="rotate(-25 130 85)" font-family="sans-serif" font-size="13" font-weight="700" ` +
+        `fill="rgba(15,23,42,0.13)">${safe}</text></svg>`;
+      document.getElementById('examWatermark').style.backgroundImage =
+        `url("data:image/svg+xml;utf8,${encodeURIComponent(svg)}")`;
+    }
+
+    function activateExamLockdown() {
+      isExamActive = true;
+      isLockedByViolation = false;
+      ignoreViolationsFor(3000); // jeda saat transisi layar penuh
+
+      requestFs();
+
+      history.pushState(null, null, location.href);
+      window.onpopstate = function () {
+        if (isExamActive) {
+          history.pushState(null, null, location.href);
+          triggerViolation('Mencoba menekan tombol kembali / keluar halaman ujian.');
+        }
+      };
+      window.onbeforeunload = function (e) {
+        if (isExamActive) { e.preventDefault(); e.returnValue = ''; return ''; }
+      };
+
+      // document.hasFocus() bernilai true selama fokus ada di halaman ATAU di dalam iframe Google Form.
+      // Saat siswa berpindah aplikasi/jendela (alt-tab, split screen, snipping tool), nilainya false.
+      if (focusWatchTimer) clearInterval(focusWatchTimer);
+      focusWatchTimer = setInterval(() => {
+        if (isExamActive && !isLockedByViolation && !document.hasFocus()) {
+          triggerViolation('Terdeteksi berpindah ke aplikasi / jendela lain.');
+        }
+      }, 500);
+    }
+
+    function deactivateExamLockdown() {
+      stopExamTimer();
+      isExamActive = false;
+      isLockedByViolation = false;
+      if (focusWatchTimer) { clearInterval(focusWatchTimer); focusWatchTimer = null; }
+      window.onbeforeunload = null;
+      window.onpopstate = null;
+      document.getElementById('examWatermark').style.backgroundImage = 'none';
+      if (document.fullscreenElement && document.exitFullscreen) {
+        document.exitFullscreen().catch(() => {});
+      }
+    }
+
+    document.addEventListener('visibilitychange', () => {
+      if (isExamActive && document.hidden) {
+        triggerViolation('Terdeteksi keluar dari tab/jendela aplikasi ujian.');
+      }
+    });
+
+    window.addEventListener('blur', () => {
+      setTimeout(() => {
+        if (isExamActive && !document.hasFocus()) {
+          triggerViolation('Fokus layar berpindah keluar dari jendela ujian.');
+        }
+      }, 250);
+    });
+
+    window.addEventListener('pagehide', () => {
+      if (isExamActive) triggerViolation('Halaman ujian ditutup / dimuat ulang.');
+    });
+
+    function onFullscreenChange() {
+      const inFs = document.fullscreenElement || document.webkitFullscreenElement;
+      if (isExamActive && !inFs) {
+        triggerViolation('Keluar dari mode layar penuh.');
+      }
+    }
+    document.addEventListener('fullscreenchange', onFullscreenChange);
+    document.addEventListener('webkitfullscreenchange', onFullscreenChange);
+
+    function blockScreenshot(reason) {
+      if (navigator.clipboard && navigator.clipboard.writeText) {
+        navigator.clipboard.writeText('Screenshot dilarang oleh ExamForm.').catch(() => {});
+      }
+      triggerViolation(reason);
+    }
+
+    // PrintScreen di Windows hanya memicu keyup, bukan keydown
+    document.addEventListener('keyup', (e) => {
+      if (!isExamActive) return;
+      if (e.key === 'PrintScreen' || e.code === 'PrintScreen') {
+        blockScreenshot('Terdeteksi percobaan tangkapan layar (PrintScreen).');
+      }
+    });
+
+    document.addEventListener('keydown', (e) => {
+      if (!isExamActive) return;
+      const k = (e.key || '').toLowerCase();
+      const mod = e.ctrlKey || e.metaKey;
+
+      if (e.key === 'PrintScreen') {
+        e.preventDefault();
+        blockScreenshot('Terdeteksi percobaan tangkapan layar (PrintScreen).');
+      } else if ((e.metaKey || e.ctrlKey) && e.shiftKey && (k === 's' || k === '3' || k === '4' || k === '5')) {
+        e.preventDefault();
+        blockScreenshot('Terdeteksi percobaan tangkapan layar (Screenshot).');
+      } else if (e.key === 'F12' || (mod && e.shiftKey && ['i', 'j', 'c'].includes(k)) || (mod && k === 'u')) {
+        e.preventDefault();
+        triggerViolation('Terdeteksi percobaan membuka developer tools / view source.');
+      } else if (mod && ['p', 's', 'c', 'x', 'a'].includes(k)) {
+        const t = e.target && e.target.tagName;
+        if (t === 'INPUT' || t === 'TEXTAREA') return; // izinkan ketik/salin di kolom token
+        e.preventDefault();
+        if (k === 'p' || k === 's') triggerViolation('Terdeteksi percobaan mencetak / menyimpan halaman ujian.');
+      }
+    });
+
+    ['copy', 'cut', 'dragstart'].forEach(evt => {
+      document.addEventListener(evt, (e) => {
+        if (!isExamActive) return;
+        const t = e.target && e.target.tagName;
+        if (t === 'INPUT' || t === 'TEXTAREA') return;
+        e.preventDefault();
+      });
+    });
+
+    document.addEventListener('contextmenu', (e) => {
+      if (isExamActive) e.preventDefault();
+    });
+
+    async function triggerViolation(reason) {
+      if (!isExamActive || isLockedByViolation || !currentStudent) return;
+      if (Date.now() < violationIgnoreUntil) return;
+
+      isLockedByViolation = true;
+      ignoreViolationsFor(2000);
+
+      const modal = document.getElementById('modalViolation');
+      modal.classList.remove('hidden');
+      modal.classList.add('flex');
+      document.getElementById('violationReasonText').innerText = reason;
+      document.getElementById('violationCountLabel').innerText = '';
+      document.getElementById('violationWaitText').classList.remove('hidden');
+      document.getElementById('violationWarnBox').classList.add('hidden');
+      document.getElementById('violationTokenBox').classList.add('hidden');
+
+      let newCount = violationCount + 1; // cadangan bila server tidak terjangkau
+      try {
+        const res = await callApi('recordViolation', { nisn: currentStudent.nisn });
+        if (res && res.success) {
+          newCount = res.pelanggaran;
+          maxPelanggaran = res.max_pelanggaran || maxPelanggaran;
+        }
+      } catch (_) {}
+
+      if (!isExamActive) return; // ujian sudah ditutup selagi menunggu server
+      violationCount = newCount;
+      updateViolationBadge();
+      showViolationState();
+    }
+
+    // Token pengganti hanya diminta saat jumlah pelanggaran mencapai batas (3, 6, 9, ... bila batas = 3).
+    // Selain itu siswa hanya mendapat peringatan.
+    function showViolationState() {
+      const max = Math.max(1, Number(maxPelanggaran) || 3);
+      const needToken = violationCount % max === 0;
+
+      document.getElementById('violationWaitText').classList.add('hidden');
+      document.getElementById('violationCountLabel').innerText =
+        `Pelanggaran ke-${violationCount} (batas ${max}x)`;
+
+      if (needToken) {
+        document.getElementById('violationWarnBox').classList.add('hidden');
+        document.getElementById('violationTokenBox').classList.remove('hidden');
+        document.getElementById('tokenPenggantiError').classList.add('hidden');
+        document.getElementById('inputTokenPengganti').value = '';
+      } else {
+        const sisa = max - (violationCount % max);
+        document.getElementById('violationTokenBox').classList.add('hidden');
+        document.getElementById('violationWarnText').innerText =
+          `Peringatan! Jika Anda melakukan ${sisa} pelanggaran lagi, ujian akan terkunci dan memerlukan Token Pengganti dari pengawas.`;
+        document.getElementById('violationWarnBox').classList.remove('hidden');
+      }
+    }
+
+    function closeViolationModal() {
+      const modal = document.getElementById('modalViolation');
+      modal.classList.add('hidden');
+      modal.classList.remove('flex');
+      isLockedByViolation = false;
+      ignoreViolationsFor(3000);
+      requestFs();
+    }
+
+    function dismissViolationWarning() {
+      closeViolationModal();
+    }
+
+    function updateViolationBadge() {
+      document.getElementById('violationBadge').innerText = `Pelanggaran: ${violationCount}`;
+    }
+
+    async function submitTokenPengganti() {
+      const token = document.getElementById('inputTokenPengganti').value.trim();
+      const errEl = document.getElementById('tokenPenggantiError');
+      errEl.classList.add('hidden');
+
+      if (!token) {
+        errEl.innerText = 'Masukkan Token Pengganti dari pengawas!';
+        errEl.classList.remove('hidden');
+        return;
+      }
+
+      showLoader(true, 'Memverifikasi Token Pengganti...');
+      try {
+        const res = await callApi('verifyTokenPengganti', { token });
+        showLoader(false);
+        if (res && res.success) {
+          closeViolationModal();
+        } else {
+          errEl.innerText = (res && res.message) ? res.message : 'Token pengganti salah.';
+          errEl.classList.remove('hidden');
+        }
+      } catch (err) {
+        showLoader(false);
+        errEl.innerText = 'Gagal verifikasi: ' + err.message;
+        errEl.classList.remove('hidden');
+      }
+    }
+
+    // ================= HITUNG MUNDUR WAKTU PENGERJAAN =================
+
+    let examTimer = null;
+    let deadlineClock = 0;   // acuan jam perangkat (tetap jalan saat HP tidur)
+    let deadlineSteady = 0;  // acuan performance.now() (tidak terpengaruh jam diubah)
+    let isClosingExam = false;
+
+    function startExamTimer(seconds) {
+      stopExamTimer();
+      if (seconds === null || seconds === undefined) return; // tanpa batas durasi
+      deadlineClock = Date.now() + seconds * 1000;
+      deadlineSteady = performance.now() + seconds * 1000;
+      const bar = document.getElementById('examTimerBar');
+      bar.classList.remove('hidden');
+      bar.classList.add('flex');
+      examTimer = setInterval(tickExamTimer, 500);
+      tickExamTimer();
+    }
+
+    function stopExamTimer() {
+      if (examTimer) { clearInterval(examTimer); examTimer = null; }
+      const bar = document.getElementById('examTimerBar');
+      bar.classList.add('hidden');
+      bar.classList.remove('flex');
+      document.getElementById('examTimeWarning').classList.add('hidden');
+    }
+
+    function tickExamTimer() {
+      const ms = Math.min(deadlineClock - Date.now(), deadlineSteady - performance.now());
+      const left = Math.max(0, Math.ceil(ms / 1000));
+      const two = n => String(n).padStart(2, '0');
+      document.getElementById('examTimerDisplay').innerText =
+        `${two(Math.floor(left / 3600))}:${two(Math.floor(left / 60) % 60)}:${two(left % 60)}`;
+
+      const bar = document.getElementById('examTimerBar');
+      bar.classList.toggle('bg-slate-900', left > 300);
+      bar.classList.toggle('bg-amber-600', left <= 300 && left > 60);
+      bar.classList.toggle('bg-rose-700', left <= 60);
+
+      // Peringatan di dalam halaman (alert() akan terhitung sebagai pelanggaran)
+      const warn = document.getElementById('examTimeWarning');
+      warn.classList.toggle('hidden', left > 300);
+      if (left <= 300) {
+        warn.innerText = `Waktu hampir habis! Segera tekan tombol Kirim (Submit) pada Google Form.`;
+      }
+
+      if (left === 0) closeExamByTimeout();
+    }
+
+    async function closeExamByTimeout() {
+      if (isClosingExam || !isExamActive) return;
+      isClosingExam = true;
+      clearInterval(examTimer);
+      examTimer = null;
+
+      const overlay = document.getElementById('modalTimeUp');
+      const frame = document.getElementById('gformFrame');
+      overlay.classList.remove('hidden');
+      overlay.classList.add('flex');
+      frame.setAttribute('inert', '');
+
+      let res = null;
+      try {
+        res = await Promise.race([
+          callApi('finishByTimeout'),
+          new Promise(resolve => setTimeout(() => resolve(null), 8000)) // tetap tutup bila internet putus
+        ]);
+      } catch (_) {}
+
+      overlay.classList.add('hidden');
+      overlay.classList.remove('flex');
+      frame.removeAttribute('inert');
+      isClosingExam = false;
+
+      // Server menyatakan waktu masih ada: lanjutkan dengan sisa waktu dari server
+      if (res && !res.success && res.code !== 'TICKET' && res.sisa_detik !== undefined) {
+        startExamTimer(res.sisa_detik);
+        return;
+      }
+
+      deactivateExamLockdown();
+      studentTicket = '';
+      closeExitTokenModal();
+      const violationModal = document.getElementById('modalViolation');
+      violationModal.classList.add('hidden');
+      violationModal.classList.remove('flex');
+      showLoader(false);
+      frame.src = 'about:blank';
+      setDoneScreen(true);
+      switchMainView('viewStudentDone');
+
+      // Browser hanya mengizinkan ini pada kondisi tertentu; bila ditolak, halaman "Waktu Habis" tetap tampil
+      setTimeout(() => window.close(), 5000);
+    }
+
+    function setDoneScreen(timeUp) {
+      document.getElementById('doneTitle').innerText = timeUp ? 'Waktu Habis!' : 'Ujian Selesai!';
+      document.getElementById('doneText').innerText = timeUp
+        ? 'Waktu pengerjaan telah berakhir dan halaman ujian sudah ditutup. Silakan tutup aplikasi ini.'
+        : 'Status Anda telah diperbarui menjadi Selesai di sistem pengawas. Terima kasih telah mengikuti ujian dengan tertib.';
+      document.getElementById('doneIconPath').setAttribute('d', timeUp
+        ? 'M12 8v4l3 3m6-3a9 9 0 11-18 0 9 9 0 0118 0z' : 'M5 13l4 4L19 7');
+      const icon = document.getElementById('doneIcon');
+      icon.classList.toggle('bg-emerald-500', !timeUp);
+      icon.classList.toggle('bg-rose-500', timeUp);
+      icon.classList.toggle('shadow-emerald-200', !timeUp);
+      icon.classList.toggle('shadow-rose-200', timeUp);
+    }
+
+    // ================= TOMBOL KELUAR (TOKEN KELUAR) =================
+
+    function openExitTokenModal() {
+      document.getElementById('tokenKeluarError').classList.add('hidden');
+      document.getElementById('inputTokenKeluar').value = '';
+      const modal = document.getElementById('modalExitToken');
+      modal.classList.remove('hidden');
+      modal.classList.add('flex');
+    }
+
+    function closeExitTokenModal() {
+      const modal = document.getElementById('modalExitToken');
+      modal.classList.add('hidden');
+      modal.classList.remove('flex');
+    }
+
+    async function submitTokenKeluar() {
+      const token = document.getElementById('inputTokenKeluar').value.trim();
+      const errEl = document.getElementById('tokenKeluarError');
+      errEl.classList.add('hidden');
+
+      if (!token) {
+        errEl.innerText = 'Masukkan Token Keluar!';
+        errEl.classList.remove('hidden');
+        return;
+      }
+
+      showLoader(true, 'Menyelesaikan ujian...');
+      try {
+        const res = await callApi('verifyTokenKeluarAndFinish', { nisn: currentStudent.nisn, token });
+        showLoader(false);
+        if (!isExamActive) return; // sudah ditutup karena waktu habis
+        if (res && res.success) {
+          setDoneScreen(false);
+          deactivateExamLockdown();
+          studentTicket = '';
+          closeExitTokenModal();
+          if (document.exitFullscreen && document.fullscreenElement) {
+            document.exitFullscreen().catch(() => {});
+          }
+          document.getElementById('gformFrame').src = 'about:blank';
+          switchMainView('viewStudentDone');
+        } else {
+          errEl.innerText = (res && res.message) ? res.message : 'Token keluar tidak valid.';
+          errEl.classList.remove('hidden');
+        }
+      } catch (err) {
+        showLoader(false);
+        errEl.innerText = 'Gagal menyelesaikan ujian: ' + err.message;
+        errEl.classList.remove('hidden');
+      }
+    }
+
+    function resetToHome() {
+      deactivateExamLockdown();
+      currentStudent = null;
+      studentTicket = '';
+      violationCount = 0;
+      document.getElementById('inputNisn').value = '';
+      document.getElementById('inputTokenMasuk').value = '';
+      document.getElementById('nisnErrorBox').classList.add('hidden');
+      switchMainView('viewLanding');
+    }
+
+    // ================= MODE ADMIN (16:9) =================
+
+    function openAdminLoginModal() {
+      document.getElementById('adminLoginError').classList.add('hidden');
+      const modal = document.getElementById('modalAdminLogin');
+      modal.classList.remove('hidden');
+      modal.classList.add('flex');
+    }
+
+    function closeAdminLoginModal() {
+      const modal = document.getElementById('modalAdminLogin');
+      modal.classList.add('hidden');
+      modal.classList.remove('flex');
+    }
+
+    async function submitAdminLogin() {
+      const username = document.getElementById('adminUserInput').value.trim();
+      const password = document.getElementById('adminPassInput').value.trim();
+      const errEl = document.getElementById('adminLoginError');
+      errEl.classList.add('hidden');
+
+      if (!username || !password) {
+        errEl.innerText = 'Username dan Password wajib diisi.';
+        errEl.classList.remove('hidden');
+        return;
+      }
+
+      showLoader(true, 'Memverifikasi Admin...');
+      try {
+        const res = await callApi('verifyAdminLogin', { username, password });
+        showLoader(false);
+        if (res && res.success) {
+          adminSession = res.session || '';
+          closeAdminLoginModal();
+          switchMainView('viewAdmin');
+          switchAdminTab('data');
+          loadAllAdminData();
+        } else {
+          errEl.innerText = (res && res.message) ? res.message : 'Login gagal.';
+          errEl.classList.remove('hidden');
+        }
+      } catch (err) {
+        showLoader(false);
+        errEl.innerText = 'Error sistem: ' + err.message;
+        errEl.classList.remove('hidden');
+      }
+    }
+
+    function exitAdminMode() {
+      if (adminPollTimer) clearInterval(adminPollTimer);
+      adminSession = '';
+      switchMainView('viewLanding');
+    }
+
+    function switchAdminTab(tab) {
+      ['tabAdminData', 'tabAdminPeserta', 'tabAdminPantau'].forEach(id => {
+        document.getElementById(id).classList.add('hidden');
+      });
+      ['navData', 'navPeserta', 'navPantau'].forEach(id => {
+        document.getElementById(id).classList.remove('bg-sky-600', 'text-white');
+        document.getElementById(id).classList.add('text-slate-300');
+      });
+
+      if (tab === 'data') {
+        document.getElementById('tabAdminData').classList.remove('hidden');
+        document.getElementById('navData').classList.add('bg-sky-600', 'text-white');
+      } else if (tab === 'peserta') {
+        document.getElementById('tabAdminPeserta').classList.remove('hidden');
+        document.getElementById('navPeserta').classList.add('bg-sky-600', 'text-white');
+      } else if (tab === 'pantau') {
+        document.getElementById('tabAdminPantau').classList.remove('hidden');
+        document.getElementById('navPantau').classList.add('bg-sky-600', 'text-white');
+        refreshPantauData();
+      }
+    }
+
+    async function loadAllAdminData() {
+      try {
+        const res = await callApi('getExamData');
+        const data = (res && res.data) ? res.data : {};
+
+        document.getElementById('fieldJudul').value = data.judul_ujian || '';
+        document.getElementById('fieldInformasi').value = data.informasi || '';
+        document.getElementById('fieldWaktuMulai').value = data.waktu_mulai || '';
+        document.getElementById('fieldWaktuSelesai').value = data.waktu_selesai || '';
+        document.getElementById('fieldLinkGform').value = data.link_gform || '';
+        document.getElementById('fieldDurasi').value = data.durasi_menit || '';
+        document.getElementById('fieldAdminUser').value = data.username_admin || '';
+        document.getElementById('fieldAdminPass').value = data.password_admin || '';
+      } catch (_) {}
+
+      loadPesertaTable();
+      refreshPantauData();
+
+      if (adminPollTimer) clearInterval(adminPollTimer);
+      adminPollTimer = setInterval(() => {
+        if (!document.getElementById('tabAdminPantau').classList.contains('hidden')) {
+          refreshPantauData(true);
+        }
+      }, 15000);
+    }
+
+    async function saveAdminExamData() {
+      const payload = {
+        judul_ujian: document.getElementById('fieldJudul').value,
+        informasi: document.getElementById('fieldInformasi').value,
+        waktu_mulai: document.getElementById('fieldWaktuMulai').value,
+        waktu_selesai: document.getElementById('fieldWaktuSelesai').value,
+        link_gform: document.getElementById('fieldLinkGform').value,
+        durasi_menit: document.getElementById('fieldDurasi').value,
+        username_admin: document.getElementById('fieldAdminUser').value,
+        password_admin: document.getElementById('fieldAdminPass').value
+      };
+
+      const durasi = Number(payload.durasi_menit || 0);
+      if (!Number.isInteger(durasi) || durasi < 0 || durasi > 360) {
+        alert('Waktu Pengerjaan Soal harus berupa angka bulat 0 - 360 menit.');
+        return;
+      }
+
+      showLoader(true, 'Menyimpan ke tab data...');
+      try {
+        const res = await callApi('saveExamData', payload);
+        showLoader(false);
+        alert((res && res.message) || 'Tersimpan!');
+      } catch (err) {
+        showLoader(false);
+        alert('Gagal menyimpan: ' + err.message);
+      }
+    }
+
+    // ================= EXCEL IMPORT / EXPORT PESERTA =================
+
+    function downloadExcelTemplate() {
+      const wsData = [
+        ['kelas', 'nama', 'nisn'],
+        ['XII IPA 1', 'Ahmad Fauzi', '0061234567'],
+        ['XII IPA 1', 'Siti Nurhaliza', '0067654321']
+      ];
+      const wb = XLSX.utils.book_new();
+      const ws = XLSX.utils.aoa_to_sheet(wsData);
+      XLSX.utils.book_append_sheet(wb, ws, 'peserta');
+      XLSX.writeFile(wb, 'Format_Peserta_ExamForm.xlsx');
+    }
+
+    function processExcelUpload() {
+      const fileInput = document.getElementById('excelFileInput');
+      if (!fileInput.files || !fileInput.files[0]) {
+        alert('Pilih file Excel (.xlsx / .xls) terlebih dahulu!');
+        return;
+      }
+
+      const reader = new FileReader();
+      reader.onload = async function(e) {
+        const data = new Uint8Array(e.target.result);
+        const workbook = XLSX.read(data, { type: 'array' });
+        const firstSheet = workbook.Sheets[workbook.SheetNames[0]];
+        const jsonRows = XLSX.utils.sheet_to_json(firstSheet, { defval: '' });
+
+        const formatted = jsonRows.map(r => ({
+          kelas: r.kelas || r.Kelas || r.KELAS || '',
+          nama: r.nama || r.Nama || r.NAMA || '',
+          nisn: String(r.nisn || r.Nisn || r.NISN || '').trim()
+        })).filter(r => r.nisn !== '');
+
+        if (formatted.length === 0) {
+          alert('Format kolom Excel tidak sesuai! Pastikan header berisi: kelas, nama, nisn');
+          return;
+        }
+
+        showLoader(true, `Mengunggah ${formatted.length} data peserta...`);
+        try {
+          const res = await callApi('uploadPesertaBulk', { pesertaArray: formatted });
+          showLoader(false);
+          if (res && res.success) {
+            alert(`Berhasil mengunggah ${res.count} peserta ujian!`);
+            loadPesertaTable();
+          } else if (!res || res.code !== 'ADMIN_EXPIRED') {
+            alert('Gagal mengunggah: ' + ((res && res.message) || 'tidak diketahui'));
+          }
+        } catch (err) {
+          showLoader(false);
+          alert('Gagal mengunggah: ' + err.message);
+        }
+      };
+      reader.readAsArrayBuffer(fileInput.files[0]);
+    }
+
+    let pesertaData = [];
+    let pantauData = [];
+
+    function matchesFilter(row, kelasVal, query) {
+      if (kelasVal && String(row.kelas).trim() !== kelasVal) return false;
+      if (query) {
+        const hay = (String(row.nama) + ' ' + String(row.nisn)).toLowerCase();
+        if (!hay.includes(query)) return false;
+      }
+      return true;
+    }
+
+    function fillKelasOptions(selectId, rows) {
+      const sel = document.getElementById(selectId);
+      const current = sel.value;
+      const kelas = [...new Set(rows.map(r => String(r.kelas).trim()).filter(Boolean))]
+        .sort((x, y) => x.localeCompare(y, 'id', { numeric: true }));
+      sel.innerHTML = '<option value="">Semua Kelas</option>' +
+        kelas.map(k => `<option value="${escapeHtml(k)}">${escapeHtml(k)}</option>`).join('');
+      sel.value = kelas.includes(current) ? current : '';
+    }
+
+    async function loadPesertaTable() {
+      try {
+        const res = await callApi('getPesertaList');
+        pesertaData = (res && res.list) ? res.list : [];
+        fillKelasOptions('pesertaFilterKelas', pesertaData);
+        renderPesertaTable();
+      } catch (_) {}
+    }
+
+    function renderPesertaTable() {
+      const kelasVal = document.getElementById('pesertaFilterKelas').value;
+      const query = document.getElementById('pesertaSearch').value.trim().toLowerCase();
+      const rows = pesertaData.filter(p => matchesFilter(p, kelasVal, query));
+      const filtered = kelasVal || query;
+
+      document.getElementById('pesertaCountBadge').innerText = filtered
+        ? `${rows.length} dari ${pesertaData.length} Peserta`
+        : `${pesertaData.length} Peserta`;
+
+      const tbody = document.getElementById('tablePesertaBody');
+      if (rows.length === 0) {
+        tbody.innerHTML = `<tr><td colspan="5" class="px-5 py-8 text-center text-slate-400">${
+          pesertaData.length === 0 ? 'Belum ada data peserta.' : 'Tidak ada peserta yang cocok dengan filter.'}</td></tr>`;
+        return;
+      }
+      tbody.innerHTML = rows.map((p, idx) => `
+        <tr class="hover:bg-slate-50">
+          <td class="px-5 py-2.5 font-medium text-slate-500">${idx + 1}</td>
+          <td class="px-5 py-2.5 font-semibold text-slate-700">${escapeHtml(p.kelas)}</td>
+          <td class="px-5 py-2.5 text-slate-800">${escapeHtml(p.nama)}</td>
+          <td class="px-5 py-2.5 font-mono text-sky-700 font-bold">${escapeHtml(p.nisn)}</td>
+          <td class="px-5 py-2.5 text-center">
+            <button data-nisn="${escapeHtml(p.nisn)}" onclick="handleDeletePeserta(this)" title="Hapus peserta"
+              class="w-8 h-8 rounded-lg bg-rose-50 text-rose-600 hover:bg-rose-600 hover:text-white inline-flex items-center justify-center transition">
+              <svg xmlns="http://www.w3.org/2000/svg" class="w-4 h-4" fill="none" viewBox="0 0 24 24" stroke="currentColor" stroke-width="2">
+                <path stroke-linecap="round" stroke-linejoin="round" d="M19 7l-.867 12.142A2 2 0 0116.138 21H7.862a2 2 0 01-1.995-1.858L5 7m5 4v6m4-6v6m1-10V4a1 1 0 00-1-1h-4a1 1 0 00-1 1v3M4 7h16" />
+              </svg>
+            </button>
+          </td>
+        </tr>
+      `).join('');
+    }
+
+    async function handleDeletePeserta(btn) {
+      const nisn = btn.dataset.nisn;
+      const p = pesertaData.find(x => x.nisn === nisn);
+      const label = p ? `${p.nama} (NISN ${p.nisn})` : `NISN ${nisn}`;
+      if (!confirm(`Hapus peserta ${label} dari daftar peserta ujian?`)) return;
+
+      showLoader(true, 'Menghapus peserta...');
+      try {
+        const res = await callApi('deletePeserta', { nisn });
+        showLoader(false);
+        if (res && res.success) {
+          loadPesertaTable();
+        } else if (!res || res.code !== 'ADMIN_EXPIRED') {
+          alert('Gagal menghapus: ' + ((res && res.message) || 'tidak diketahui'));
+        }
+      } catch (err) {
+        showLoader(false);
+        alert('Gagal menghapus: ' + err.message);
+      }
+    }
+
+    // ================= PANTAU UJIAN & TOKEN =================
+
+    async function refreshPantauData(silent = false) {
+      if (!silent) showLoader(true, 'Memuat data pantau...');
+      try {
+        const res = await callApi('getPantauData');
+        if (!silent) showLoader(false);
+        if (!res || !res.tokens) return;
+
+        document.getElementById('displayTokenMasuk').innerText = res.tokens.token_masuk;
+        document.getElementById('displayTokenPengganti').innerText = res.tokens.token_pengganti;
+        document.getElementById('displayTokenKeluar').innerText = res.tokens.token_keluar;
+        document.getElementById('selectIntervalMenit').value = String(res.tokens.interval_menit);
+        document.getElementById('selectMaxPelanggaran').value = String(res.tokens.max_pelanggaran);
+
+        pantauData = res.pantau || [];
+        fillKelasOptions('pantauFilterKelas', pantauData);
+        renderPantauTable();
+      } catch (err) {
+        if (!silent) showLoader(false);
+      }
+    }
+
+    function renderPantauTable() {
+      const kelasVal = document.getElementById('pantauFilterKelas').value;
+      const query = document.getElementById('pantauSearch').value.trim().toLowerCase();
+      const rows = pantauData.filter(r => matchesFilter(r, kelasVal, query));
+      const tbody = document.getElementById('tablePantauBody');
+
+      if (rows.length === 0) {
+        tbody.innerHTML = `<tr><td colspan="7" class="px-5 py-8 text-center text-slate-400">${
+          pantauData.length === 0 ? 'Belum ada peserta yang masuk ujian.' : 'Tidak ada peserta yang cocok dengan filter.'}</td></tr>`;
+        return;
+      }
+
+      tbody.innerHTML = rows.map(row => {
+        const statusBadge = row.status === 'Waktu Habis'
+          ? `<span class="px-2.5 py-1 rounded-full bg-rose-100 text-rose-700 font-bold text-[11px]">Waktu Habis</span>`
+          : row.status === 'Selesai'
+          ? `<span class="px-2.5 py-1 rounded-full bg-emerald-100 text-emerald-700 font-bold text-[11px]">Selesai</span>`
+          : `<span class="px-2.5 py-1 rounded-full bg-amber-100 text-amber-700 font-bold text-[11px]">Sedang Ujian</span>`;
+        const pelanggaranColor = row.pelanggaran > 0 ? 'bg-rose-100 text-rose-700' : 'bg-slate-100 text-slate-600';
+        return `
+          <tr class="hover:bg-slate-50">
+            <td class="px-5 py-3 font-semibold text-slate-700">${escapeHtml(row.kelas)}</td>
+            <td class="px-5 py-3 font-bold text-slate-800">${escapeHtml(row.nama)}</td>
+            <td class="px-5 py-3 font-mono text-slate-600">${escapeHtml(row.nisn)}</td>
+            <td class="px-5 py-3 text-slate-500">${escapeHtml(row.waktu_masuk)}</td>
+            <td class="px-5 py-3">${statusBadge}</td>
+            <td class="px-5 py-3 text-center">
+              <span class="px-2.5 py-1 rounded-full font-extrabold text-[11px] ${pelanggaranColor}">${row.pelanggaran}x</span>
+            </td>
+            <td class="px-5 py-3 text-center">
+              <button data-nisn="${escapeHtml(row.nisn)}" onclick="handleDeletePantau(this)" title="Hapus data pantau"
+                class="w-8 h-8 rounded-lg bg-rose-50 text-rose-600 hover:bg-rose-600 hover:text-white inline-flex items-center justify-center transition">
+                <svg xmlns="http://www.w3.org/2000/svg" class="w-4 h-4" fill="none" viewBox="0 0 24 24" stroke="currentColor" stroke-width="2">
+                  <path stroke-linecap="round" stroke-linejoin="round" d="M19 7l-.867 12.142A2 2 0 0116.138 21H7.862a2 2 0 01-1.995-1.858L5 7m5 4v6m4-6v6m1-10V4a1 1 0 00-1-1h-4a1 1 0 00-1 1v3M4 7h16" />
+                </svg>
+              </button>
+            </td>
+          </tr>`;
+      }).join('');
+    }
+
+    // Mengunduh data terbaru, mengikuti filter kelas / pencarian yang sedang aktif
+    async function downloadPantauExcel() {
+      showLoader(true, 'Menyiapkan file Excel...');
+      let res;
+      try {
+        res = await callApi('getPantauData');
+      } catch (err) {
+        showLoader(false);
+        alert('Gagal mengunduh: ' + err.message);
+        return;
+      }
+      showLoader(false);
+      if (!res || !res.success) {
+        if (!res || res.code !== 'ADMIN_EXPIRED') alert('Gagal mengunduh: ' + ((res && res.message) || 'tidak diketahui'));
+        return;
+      }
+
+      pantauData = res.pantau || [];
+      fillKelasOptions('pantauFilterKelas', pantauData);
+      renderPantauTable();
+
+      const kelasVal = document.getElementById('pantauFilterKelas').value;
+      const query = document.getElementById('pantauSearch').value.trim().toLowerCase();
+      const rows = pantauData.filter(r => matchesFilter(r, kelasVal, query));
+      if (rows.length === 0) {
+        alert('Tidak ada data pantau untuk diunduh.');
+        return;
+      }
+
+      const ws = XLSX.utils.aoa_to_sheet([
+        ['No', 'Kelas', 'Nama', 'NISN', 'Waktu Masuk', 'Status', 'Pelanggaran'],
+        ...rows.map((r, i) => [i + 1, r.kelas, r.nama, r.nisn, r.waktu_masuk, r.status, r.pelanggaran])
+      ]);
+      ws['!cols'] = [5, 14, 32, 16, 21, 14, 12].map(wch => ({ wch }));
+      const wb = XLSX.utils.book_new();
+      XLSX.utils.book_append_sheet(wb, ws, 'pantau');
+
+      const d = new Date();
+      const two = n => String(n).padStart(2, '0');
+      const stamp = `${d.getFullYear()}-${two(d.getMonth() + 1)}-${two(d.getDate())}_${two(d.getHours())}${two(d.getMinutes())}`;
+      const kelasPart = kelasVal ? '_' + kelasVal.replace(/[^A-Za-z0-9]+/g, '-') : '';
+      XLSX.writeFile(wb, `Hasil_Pantau_ExamForm${kelasPart}_${stamp}.xlsx`);
+    }
+
+    async function handleDeletePantau(btn) {
+      const nisn = btn.dataset.nisn;
+      const r = pantauData.find(x => x.nisn === nisn);
+      const label = r ? `${r.nama} (NISN ${r.nisn})` : `NISN ${nisn}`;
+      const warning = r && r.status === 'Sedang Ujian' ? '\n\nPERHATIAN: siswa ini masih berstatus "Sedang Ujian".' : '';
+      if (!confirm(`Hapus data pantau ${label}?\nCatatan pelanggaran dan waktu pengerjaannya ikut terhapus.` + warning)) return;
+
+      showLoader(true, 'Menghapus data pantau...');
+      try {
+        const res = await callApi('deletePantau', { nisn });
+        showLoader(false);
+        if (res && res.success) {
+          refreshPantauData(true);
+        } else if (!res || res.code !== 'ADMIN_EXPIRED') {
+          alert('Gagal menghapus: ' + ((res && res.message) || 'tidak diketahui'));
+        }
+      } catch (err) {
+        showLoader(false);
+        alert('Gagal menghapus: ' + err.message);
+      }
+    }
+
+    async function handleResetPantau() {
+      const aktif = pantauData.filter(r => r.status === 'Sedang Ujian').length;
+      const warning = aktif > 0 ? `\n\nPERHATIAN: ${aktif} siswa masih berstatus "Sedang Ujian".` : '';
+      if (!confirm('Hapus SELURUH data pantau di aplikasi dan di spreadsheet?\n' +
+        'Data tidak dapat dikembalikan dari aplikasi. Unduh Excel terlebih dahulu bila masih diperlukan.' + warning)) return;
+
+      showLoader(true, 'Menghapus data pantau...');
+      try {
+        const res = await callApi('resetPantau');
+        showLoader(false);
+        if (res && res.success) {
+          pantauData = [];
+          fillKelasOptions('pantauFilterKelas', pantauData);
+          document.getElementById('pantauSearch').value = '';
+          renderPantauTable();
+          alert('Data pantau berhasil dihapus.');
+        } else if (!res || res.code !== 'ADMIN_EXPIRED') {
+          alert('Gagal menghapus: ' + ((res && res.message) || 'tidak diketahui'));
+        }
+      } catch (err) {
+        showLoader(false);
+        alert('Gagal menghapus: ' + err.message);
+      }
+    }
+
+    async function handleResetToken(type) {
+      showLoader(true, 'Mereset token...');
+      try {
+        await callApi('resetToken', { type });
+        showLoader(false);
+        refreshPantauData(true);
+      } catch (_) {
+        showLoader(false);
+      }
+    }
+
+    async function saveTokenSettings() {
+      const intervalMenit = document.getElementById('selectIntervalMenit').value;
+      const maxPelanggaran = document.getElementById('selectMaxPelanggaran').value;
+      try {
+        await callApi('updateTokenSettings', { intervalMenit, maxPelanggaran });
+        refreshPantauData(true);
+      } catch (_) {}
+    }
+  </script>
+</body>
+</html>
