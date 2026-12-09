@@ -274,6 +274,35 @@
     </div>
   </div>
 
+  <!-- MODAL TAMBAH PESERTA -->
+  <div id="modalAddPeserta" class="fixed inset-0 bg-slate-900/60 backdrop-blur-sm z-50 hidden items-center justify-center p-4">
+    <div class="bg-white w-full max-w-sm rounded-3xl p-6 shadow-2xl">
+      <div class="flex justify-between items-center mb-4">
+        <h3 class="text-lg font-extrabold text-slate-800">Tambah Peserta</h3>
+        <button onclick="closeAddPesertaModal()" class="text-slate-400 hover:text-slate-600 text-xl font-bold">&times;</button>
+      </div>
+      <div class="space-y-3">
+        <div>
+          <label class="block text-xs font-bold text-slate-500 mb-1">Kelas</label>
+          <input id="addKelas" type="text" placeholder="XII IPA 1" class="w-full px-4 py-2.5 rounded-xl border border-slate-200 focus:border-sky-500 focus:outline-none text-sm" />
+        </div>
+        <div>
+          <label class="block text-xs font-bold text-slate-500 mb-1">Nama</label>
+          <input id="addNama" type="text" class="w-full px-4 py-2.5 rounded-xl border border-slate-200 focus:border-sky-500 focus:outline-none text-sm" />
+        </div>
+        <div>
+          <label class="block text-xs font-bold text-slate-500 mb-1">NISN</label>
+          <input id="addNisn" type="text" inputmode="numeric" maxlength="20" class="w-full px-4 py-2.5 rounded-xl border border-slate-200 focus:border-sky-500 focus:outline-none text-sm" />
+        </div>
+        <p id="addPesertaError" class="text-xs text-rose-500 font-semibold hidden"></p>
+        <div class="flex gap-2 pt-1">
+          <button onclick="closeAddPesertaModal()" class="flex-1 py-3 rounded-xl bg-slate-100 text-slate-600 font-bold text-xs">Batal</button>
+          <button onclick="submitAddPeserta()" class="flex-1 py-3 rounded-xl bg-sky-600 text-white font-bold text-xs hover:bg-sky-700">Simpan</button>
+        </div>
+      </div>
+    </div>
+  </div>
+
   <!-- 6. MODE ADMIN RESPONSIVE 16:9 -->
   <div id="viewAdmin" class="frame-16-9 hidden">
     <aside class="w-full md:w-64 bg-slate-900 text-white flex flex-col justify-between p-5 shrink-0">
@@ -366,6 +395,11 @@
             <h2 class="text-2xl font-extrabold text-slate-800">Data Peserta Ujian</h2>
             <p class="text-xs text-slate-500">Unggah file Excel berformat kolom: <b>kelas</b>, <b>nama</b>, <b>nisn</b>.</p>
           </div>
+          <div class="flex flex-wrap gap-2">
+          <button onclick="openAddPesertaModal()"
+            class="px-4 py-2.5 rounded-xl bg-sky-600 hover:bg-sky-700 text-white text-xs font-bold shadow">
+            + Tambah Peserta
+          </button>
           <button onclick="downloadExcelTemplate()"
             class="px-4 py-2.5 rounded-xl bg-emerald-600 hover:bg-emerald-700 text-white text-xs font-bold flex items-center gap-2 shadow">
             <svg xmlns="http://www.w3.org/2000/svg" class="w-4 h-4" fill="none" viewBox="0 0 24 24" stroke="currentColor" stroke-width="2">
@@ -373,6 +407,7 @@
             </svg>
             Impor (Download Format Excel)
           </button>
+          </div>
         </div>
 
         <div class="bg-white p-6 rounded-2xl shadow-sm border border-slate-200 mb-6">
@@ -567,7 +602,7 @@
     }
 
     const ADMIN_ACTIONS = ['getExamData', 'saveExamData', 'getPesertaList', 'uploadPesertaBulk',
-      'getPantauData', 'resetToken', 'updateTokenSettings', 'deletePeserta', 'resetPantau', 'deletePantau'];
+      'getPantauData', 'resetToken', 'updateTokenSettings', 'deletePeserta', 'resetPantau', 'deletePantau', 'addPeserta', 'updatePeserta'];
 
     function escapeHtml(v) {
       return String(v === null || v === undefined ? '' : v)
@@ -1373,13 +1408,29 @@
           pesertaData.length === 0 ? 'Belum ada data peserta.' : 'Tidak ada peserta yang cocok dengan filter.'}</td></tr>`;
         return;
       }
-      tbody.innerHTML = rows.map((p, idx) => `
+      tbody.innerHTML = rows.map((p, idx) => p.nisn === editingNisn ? `
+        <tr class="bg-sky-50">
+          <td class="px-5 py-2 font-medium text-slate-500">${idx + 1}</td>
+          <td class="px-3 py-2"><input id="editKelas" value="${escapeHtml(p.kelas)}" class="w-full px-2 py-1.5 rounded-lg border border-sky-300 text-xs focus:outline-none focus:border-sky-600" /></td>
+          <td class="px-3 py-2"><input id="editNama" value="${escapeHtml(p.nama)}" class="w-full px-2 py-1.5 rounded-lg border border-sky-300 text-xs focus:outline-none focus:border-sky-600" /></td>
+          <td class="px-3 py-2"><input id="editNisn" value="${escapeHtml(p.nisn)}" inputmode="numeric" maxlength="20" class="w-full px-2 py-1.5 rounded-lg border border-sky-300 text-xs font-mono focus:outline-none focus:border-sky-600" /></td>
+          <td class="px-5 py-2 text-center whitespace-nowrap">
+            <button onclick="saveEditPeserta()" class="px-3 py-1.5 rounded-lg bg-sky-600 hover:bg-sky-700 text-white text-[11px] font-bold">Simpan</button>
+            <button onclick="cancelEditPeserta()" class="px-3 py-1.5 rounded-lg bg-slate-200 hover:bg-slate-300 text-slate-700 text-[11px] font-bold">Batal</button>
+          </td>
+        </tr>` : `
         <tr class="hover:bg-slate-50">
           <td class="px-5 py-2.5 font-medium text-slate-500">${idx + 1}</td>
           <td class="px-5 py-2.5 font-semibold text-slate-700">${escapeHtml(p.kelas)}</td>
           <td class="px-5 py-2.5 text-slate-800">${escapeHtml(p.nama)}</td>
           <td class="px-5 py-2.5 font-mono text-sky-700 font-bold">${escapeHtml(p.nisn)}</td>
-          <td class="px-5 py-2.5 text-center">
+          <td class="px-5 py-2.5 text-center whitespace-nowrap">
+            <button data-nisn="${escapeHtml(p.nisn)}" onclick="startEditPeserta(this)" title="Edit peserta"
+              class="w-8 h-8 mr-1 rounded-lg bg-sky-50 text-sky-600 hover:bg-sky-600 hover:text-white inline-flex items-center justify-center transition">
+              <svg xmlns="http://www.w3.org/2000/svg" class="w-4 h-4" fill="none" viewBox="0 0 24 24" stroke="currentColor" stroke-width="2">
+                <path stroke-linecap="round" stroke-linejoin="round" d="M15.232 5.232l3.536 3.536m-2.036-5.036a2.5 2.5 0 113.536 3.536L6.5 21.036H3v-3.572L16.732 3.732z" />
+              </svg>
+            </button>
             <button data-nisn="${escapeHtml(p.nisn)}" onclick="handleDeletePeserta(this)" title="Hapus peserta"
               class="w-8 h-8 rounded-lg bg-rose-50 text-rose-600 hover:bg-rose-600 hover:text-white inline-flex items-center justify-center transition">
               <svg xmlns="http://www.w3.org/2000/svg" class="w-4 h-4" fill="none" viewBox="0 0 24 24" stroke="currentColor" stroke-width="2">
@@ -1389,6 +1440,92 @@
           </td>
         </tr>
       `).join('');
+    }
+
+    let editingNisn = null;
+
+    function startEditPeserta(btn) {
+      editingNisn = btn.dataset.nisn;
+      renderPesertaTable();
+      const el = document.getElementById('editNama');
+      if (el) el.focus();
+    }
+
+    function cancelEditPeserta() {
+      editingNisn = null;
+      renderPesertaTable();
+    }
+
+    async function saveEditPeserta() {
+      const payload = {
+        oldNisn: editingNisn,
+        kelas: document.getElementById('editKelas').value.trim(),
+        nama: document.getElementById('editNama').value.trim(),
+        nisn: document.getElementById('editNisn').value.trim()
+      };
+      if (!payload.nama || !payload.nisn) { alert('Nama dan NISN wajib diisi.'); return; }
+
+      showLoader(true, 'Menyimpan perubahan...');
+      try {
+        const res = await callApi('updatePeserta', payload);
+        showLoader(false);
+        if (res && res.success) {
+          editingNisn = null;
+          await loadPesertaTable();
+        } else if (!res || res.code !== 'ADMIN_EXPIRED') {
+          alert('Gagal menyimpan: ' + ((res && res.message) || 'tidak diketahui'));
+        }
+      } catch (err) {
+        showLoader(false);
+        alert('Gagal menyimpan: ' + err.message);
+      }
+    }
+
+    function openAddPesertaModal() {
+      ['addKelas', 'addNama', 'addNisn'].forEach(id => document.getElementById(id).value = '');
+      document.getElementById('addPesertaError').classList.add('hidden');
+      const m = document.getElementById('modalAddPeserta');
+      m.classList.remove('hidden');
+      m.classList.add('flex');
+      document.getElementById('addKelas').focus();
+    }
+
+    function closeAddPesertaModal() {
+      const m = document.getElementById('modalAddPeserta');
+      m.classList.add('hidden');
+      m.classList.remove('flex');
+    }
+
+    async function submitAddPeserta() {
+      const payload = {
+        kelas: document.getElementById('addKelas').value.trim(),
+        nama: document.getElementById('addNama').value.trim(),
+        nisn: document.getElementById('addNisn').value.trim()
+      };
+      const err = document.getElementById('addPesertaError');
+      err.classList.add('hidden');
+      if (!payload.nama || !payload.nisn) {
+        err.innerText = 'Nama dan NISN wajib diisi.';
+        err.classList.remove('hidden');
+        return;
+      }
+
+      showLoader(true, 'Menyimpan peserta...');
+      try {
+        const res = await callApi('addPeserta', payload);
+        showLoader(false);
+        if (res && res.success) {
+          closeAddPesertaModal();
+          await loadPesertaTable();
+        } else if (!res || res.code !== 'ADMIN_EXPIRED') {
+          err.innerText = (res && res.message) || 'Gagal menyimpan.';
+          err.classList.remove('hidden');
+        }
+      } catch (e) {
+        showLoader(false);
+        err.innerText = 'Gagal menyimpan: ' + e.message;
+        err.classList.remove('hidden');
+      }
     }
 
     async function handleDeletePeserta(btn) {
